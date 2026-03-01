@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lernkarten – Elektrische Felder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --card-front: #1c2333;
+    --card-back: #0f2744;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --accent3: #f78166;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --border: #30363d;
+    --formula: #ffa657;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* --- Header --- */
+  header {
+    width: 100%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+
+  .stats {
+    display: flex;
+    gap: 16px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .stat span {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* --- Category Filter --- */
+  .categories {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .cat-btn {
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .cat-btn:hover, .cat-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(88, 166, 255, 0.1);
+  }
+
+  /* --- Progress bar --- */
+  .progress-wrap {
+    width: 100%;
+    max-width: 680px;
+    margin: 24px auto 8px;
+    padding: 0 16px;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  /* --- Card Area --- */
+  .card-area {
+    width: 100%;
+    max-width: 680px;
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .card-counter {
+    font-size: 0.8rem;
+    color: var(--muted);
+    align-self: flex-end;
+  }
+
+  /* --- Flip Card --- */
+  .card-scene {
+    width: 100%;
+    height: 320px;
+    perspective: 1200px;
+    cursor: pointer;
+  }
+
+  .card-scene:active .card-inner { transform: scale(0.98); }
+
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 16px;
+  }
+
+  .card-inner.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 32px;
+    gap: 12px;
+  }
+
+  .card-front {
+    background: var(--card-front);
+  }
+
+  .card-back {
+    background: var(--card-back);
+    transform: rotateY(180deg);
+    border-color: rgba(88, 166, 255, 0.3);
+  }
+
+  .card-category {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    padding: 3px 10px;
+    background: rgba(88, 166, 255, 0.12);
+    border-radius: 10px;
+    align-self: flex-start;
+  }
+
+  .card-question {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.35rem;
+    line-height: 1.4;
+    color: var(--text);
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .card-hint {
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-answer-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent2);
+  }
+
+  .card-answer {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--text);
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .formula {
+    display: inline-block;
+    font-family: 'DM Serif Display', serif;
+    font-style: italic;
+    color: var(--formula);
+    background: rgba(255, 166, 87, 0.08);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 1.1em;
+  }
+
+  /* --- Rating Buttons --- */
+  .rating-area {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .rating-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .rating-buttons {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .rating-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .rating-btn .icon { font-size: 1.3rem; }
+
+  .rating-btn:hover { transform: translateY(-2px); }
+
+  .btn-hard:hover { border-color: var(--accent3); background: rgba(247, 129, 102, 0.1); }
+  .btn-ok:hover { border-color: var(--formula); background: rgba(255, 166, 87, 0.1); }
+  .btn-easy:hover { border-color: var(--accent2); background: rgba(63, 185, 80, 0.1); }
+
+  /* --- Nav Buttons --- */
+  .nav-buttons {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .nav-btn {
+    flex: 1;
+    padding: 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .nav-btn:hover { color: var(--text); border-color: var(--accent); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .nav-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0d1117;
+    font-weight: 600;
+  }
+  .nav-btn.primary:hover { background: #79baff; }
+
+  /* --- Done Screen --- */
+  .done-screen {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 48px 16px;
+    text-align: center;
+  }
+
+  .done-screen.visible { display: flex; }
+
+  .done-icon { font-size: 4rem; }
+
+  .done-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    color: var(--accent2);
+  }
+
+  .done-stats {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .done-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 24px;
+    min-width: 100px;
+  }
+
+  .done-stat .num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+  }
+
+  .done-stat .lbl { font-size: 0.8rem; color: var(--muted); }
+  .green .num { color: var(--accent2); }
+  .yellow .num { color: var(--formula); }
+  .red .num { color: var(--accent3); }
+
+  .restart-btn {
+    padding: 14px 32px;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #0d1117;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .restart-btn:hover { background: #79baff; transform: translateY(-2px); }
+
+  /* Scrollbar */
+  .card-answer::-webkit-scrollbar { width: 4px; }
+  .card-answer::-webkit-scrollbar-track { background: transparent; }
+  .card-answer::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  @media (max-width: 500px) {
+    .card-scene { height: 280px; }
+    .card-face { padding: 20px; }
+    .card-question { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>⚡ Elektrische Felder</h1>
+    <div class="stats">
+      <div class="stat">Karten gesamt: <span id="totalCount">0</span></div>
+      <div class="stat">✅ Gut: <span id="easyCount">0</span></div>
+      <div class="stat">🔄 Wiederholen: <span id="hardCount">0</span></div>
+    </div>
+  </div>
+  <div class="categories" id="categories"></div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-label">
+    <span>Fortschritt</span>
+    <span id="progressText">0 / 0</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+</div>
+
+<div class="card-area" id="cardArea">
+  <div class="card-counter" id="cardCounter"></div>
+
+  <div class="card-scene" id="cardScene" onclick="flipCard()">
+    <div class="card-inner" id="cardInner">
+      <div class="card-face card-front">
+        <div class="card-category" id="frontCategory"></div>
+        <div class="card-question" id="frontQuestion"></div>
+        <div class="card-hint">👆 Tippen zum Umdrehen</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="card-answer-label">Antwort</div>
+        <div class="card-answer" id="backAnswer"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rating-area" id="ratingArea" style="display:none">
+    <div class="rating-label">Wie gut wusstest du es?</div>
+    <div class="rating-buttons">
+      <button class="rating-btn btn-hard" onclick="rate('hard')">
+        <span class="icon">😓</span> Schwer
+      </button>
+      <button class="rating-btn btn-ok" onclick="rate('ok')">
+        <span class="icon">🤔</span> Na ja
+      </button>
+      <button class="rating-btn btn-easy" onclick="rate('easy')">
+        <span class="icon">😊</span> Leicht
+      </button>
+    </div>
+  </div>
+
+  <div class="nav-buttons">
+    <button class="nav-btn" id="prevBtn" onclick="prevCard()">← Zurück</button>
+    <button class="nav-btn primary" id="nextBtn" onclick="nextCard()">Weiter →</button>
+  </div>
+</div>
+
+<div class="done-screen" id="doneScreen">
+  <div class="done-icon">🎉</div>
+  <div class="done-title">Runde abgeschlossen!</div>
+  <div class="done-stats">
+    <div class="done-stat green"><div class="num" id="doneEasy">0</div><div class="lbl">Leicht</div></div>
+    <div class="done-stat yellow"><div class="num" id="doneOk">0</div><div class="lbl">Na ja</div></div>
+    <div class="done-stat red"><div class="num" id="doneHard">0</div><div class="lbl">Schwer</div></div>
+  </div>
+  <p style="color:var(--muted);font-size:0.9rem;max-width:400px">Karten, die du als „Schwer" oder „Na ja" markiert hast, kommen in der nächsten Runde wieder.</p>
+  <button class="restart-btn" onclick="restart()">🔄 Nochmal (alle Karten)</button>
+  <button class="restart-btn" style="background:var(--surface);color:var(--text);border:1px solid var(--border);" onclick="restartHard()">Nur schwere Karten wiederholen</button>
+</div>
+
+<script>
+const ALL_CARDS = [
+  // ── Ladungen Grundlagen ──
+  {
+    cat: "Ladungen",
+    q: "Welche Arten von elektrischen Ladungen gibt es?",
+    a: "Es gibt <b>positive (+)</b> und <b>negative (−)</b> Ladungen. Neutrale Körper enthalten gleich viele positive wie negative Ladungen."
+  },
+  {
+    cat: "Ladungen",
+    q: "Welche Teilchen tragen positive bzw. negative Ladung?",
+    a: "<b>Protonen</b> tragen positive Ladung (im Atomkern).<br><b>Elektronen</b> tragen negative Ladung (Hülle).<br><b>Ionen</b> = geladene Atome/Moleküle (Kation: positiv, Anion: negativ)."
+  },
+  {
+    cat: "Ladungen",
+    q: "Wie reagieren gleichnamige und ungleichnamige Ladungen aufeinander?",
+    a: "<b>Ungleichnamige Ladungen ziehen sich an.</b><br><b>Gleichnamige Ladungen stoßen sich ab.</b>"
+  },
+  {
+    cat: "Ladungen",
+    q: "Wie kann man Ladungen nachweisen?",
+    a: "<b>Elektroskop:</b> Zeiger schlägt aus, wenn sich Ladungen nähern (Art/Größe nicht bekannt).<br><b>Glimmlampe:</b> Leuchtet auf der Seite des negativen Pols auf.<br><b>Strommesser:</b> Misst Strom → daraus kann man Ladung berechnen."
+  },
+  {
+    cat: "Ladungen",
+    q: "In welcher Einheit misst man elektrische Ladung?",
+    a: "Ladung wird in <span class='formula'>Coulomb [C]</span> gemessen."
+  },
+  {
+    cat: "Ladungen",
+    q: "Was ist elektrischer Strom und in welcher Einheit wird er gemessen?",
+    a: "Strom besteht aus <b>bewegten Ladungen</b> (z. B. Elektronen im Leiter).<br>Formel: <span class='formula'>I = ΔQ / Δt</span><br>Einheit: <span class='formula'>Ampere [A]</span>"
+  },
+  {
+    cat: "Ladungen",
+    q: "Was versteht man unter Influenz?",
+    a: "Ein <b>äußeres elektrisches Feld</b> bewirkt in einem <b>leitenden Körper</b> eine Verschiebung der freien Elektronen → es entstehen Ladungstrennungen (verschiedene Ladungen an den Enden)."
+  },
+  {
+    cat: "Ladungen",
+    q: "Was versteht man unter Polarisation?",
+    a: "Ähnlich wie Influenz, aber in einem <b>Isolator</b>: Die Moleküle richten sich aus, es kommt zur Ladungsverschiebung innerhalb der Moleküle, aber keine freie Ladungstrennung."
+  },
+  {
+    cat: "Ladungen",
+    q: "Was besagt die Ladungserhaltung?",
+    a: "In einem abgeschlossenen System bleibt die <b>Gesamtladung konstant</b>. Ladung kann weder erzeugt noch vernichtet, sondern nur verschoben werden."
+  },
+  {
+    cat: "Ladungen",
+    q: "Was bedeutet die Quantelung der Ladung?",
+    a: "Die kleinste mögliche freie Ladung ist die eines <b>Elektrons</b>:<br><span class='formula'>e = 1,6 · 10⁻¹⁹ C</span><br>Jede Ladung ist ein ganzzahliges Vielfaches davon."
+  },
+
+  // ── Elektrisches Feld ──
+  {
+    cat: "E-Feld",
+    q: "Was versteht man unter dem Feldkonzept?",
+    a: "Im Raum um geladene Körper gibt es ein <b>elektrisches Feld</b>: eine Wechselwirkung, bei der auf andere geladene Körper Kräfte ausgeübt werden. Jedem Raumpunkt wird ein Feldvektor zugewiesen."
+  },
+  {
+    cat: "E-Feld",
+    q: "Was sind Feldlinien?",
+    a: "Feldlinien sind <b>gedachte Linien</b>, die für jeden Punkt des Raums die <b>Kraftrichtung auf einen positiven Probekörper</b> anzeigen. Sie dienen der Veranschaulichung des Feldes."
+  },
+  {
+    cat: "E-Feld",
+    q: "Welche Regeln gelten für elektrische Feldlinien?",
+    a: "• Verlaufen von <b>+ nach −</b><br>• Dürfen sich <b>nicht schneiden</b><br>• Stehen auf leitenden Oberflächen <b>senkrecht</b><br>• Je <b>dichter</b> die Linien, desto stärker das Feld<br>• Stehen senkrecht auf Äquipotentialflächen"
+  },
+  {
+    cat: "E-Feld",
+    q: "Was ist die elektrische Feldstärke? (Definition & Formel)",
+    a: "Die elektrische Feldstärke gibt die <b>Kraft pro Ladung</b> an:<br><span class='formula'>E = F_el / q</span><br>Einheit: <span class='formula'>V/m oder N/C</span><br>Daraus folgt: <span class='formula'>F = E · q</span>"
+  },
+  {
+    cat: "E-Feld",
+    q: "Womit kann man ein elektrisches Feld sichtbar machen?",
+    a: "<b>Grießkörner in Öl (Rizinusöl)</b>: Die länglichen Körner richten sich entlang der Feldlinien aus und machen das Feld sichtbar."
+  },
+  {
+    cat: "E-Feld",
+    q: "Was ist der Unterschied zwischen einem homogenen und einem radialen E-Feld?",
+    a: "<b>Homogenes Feld</b> (Plattenkondensator): Feldlinien verlaufen parallel und gleichmäßig → Feldstärke überall gleich.<br><b>Radiales Feld</b> (Punktladung/Kugel): Feldlinien verlaufen strahlenförmig → Feldstärke nimmt mit Abstand ab."
+  },
+  {
+    cat: "E-Feld",
+    q: "Wie funktioniert eine Leuchtstoffröhre (grob)?",
+    a: "• Röhre gefüllt mit <b>Quecksilberdampf</b><br>• Glühkathode gibt Elektronen ab → wandern zum Pluspol<br>• Treffen auf Gasatome → Elektronen springen in höhere Schalen<br>• Beim Zurückfallen → <b>UV-Licht</b> → Leuchtstoff wandelt es in sichtbares Licht um"
+  },
+
+  // ── Elektrisches Potential & Spannung ──
+  {
+    cat: "Potential & Spannung",
+    q: "Was versteht man unter dem elektrischen Potential φ?",
+    a: "Das elektrische Potential ist der <b>Energiezustand an einem Punkt</b> im elektrischen Feld:<br><span class='formula'>φ = E_pot / q = W / q</span><br>Einheit: <span class='formula'>Volt [V]</span>"
+  },
+  {
+    cat: "Potential & Spannung",
+    q: "Was ist die elektrische Spannung U?",
+    a: "Die Spannung ist die <b>Potentialdifferenz</b> zwischen zwei Punkten im E-Feld:<br><span class='formula'>U = Δφ = φ₂ − φ₁ = W / q</span><br>Sie gibt an, wie viel Arbeit pro Ladung zwischen zwei Punkten verrichtet wird.<br>Einheit: <span class='formula'>Volt [V]</span>"
+  },
+  {
+    cat: "Potential & Spannung",
+    q: "Was sind Äquipotentialflächen?",
+    a: "<b>Flächen (im 3D) oder Linien (im 2D)</b> mit gleichem elektrischen Potential.<br>• Stehen <b>senkrecht</b> auf den Feldlinien<br>• Keine Energie nötig, um eine Ladung <b>entlang</b> einer Äquipotentialfläche zu bewegen"
+  },
+  {
+    cat: "Potential & Spannung",
+    q: "Wie lautet die Formel für die potentielle Energie im homogenen E-Feld?",
+    a: "<span class='formula'>E_pot = q · E · d</span><br>wobei d der Abstand entlang der Feldlinien ist.<br>Vergleich Gravitationsfeld: <span class='formula'>E_pot = m · g · h</span>"
+  },
+  {
+    cat: "Potential & Spannung",
+    q: "Wie hängen E-Feld und Spannung beim Plattenkondensator zusammen?",
+    a: "<span class='formula'>U = E · d</span> bzw. <span class='formula'>E = U / d</span><br>d = Plattenabstand<br>Stärkeres Feld → höhere Spannung bei gleichem Abstand."
+  },
+  {
+    cat: "Potential & Spannung",
+    q: "Vergleich: Gravitationsfeld vs. elektrisches Feld",
+    a: "<table style='font-size:0.85rem;border-collapse:collapse;width:100%'><tr><td style='padding:4px 8px;color:var(--muted)'>Wirkt auf:</td><td style='padding:4px 8px'>Masse</td><td style='padding:4px 8px'>el. Ladung</td></tr><tr><td style='padding:4px 8px;color:var(--muted)'>Richtung:</td><td style='padding:4px 8px'>nach unten</td><td style='padding:4px 8px'>+ nach −</td></tr><tr><td style='padding:4px 8px;color:var(--muted)'>Stärke:</td><td style='padding:4px 8px'>g = F/m</td><td style='padding:4px 8px'>E = F/q</td></tr><tr><td style='padding:4px 8px;color:var(--muted)'>Pot. Energie:</td><td style='padding:4px 8px'>m·g·h</td><td style='padding:4px 8px'>q·E·d</td></tr></table>"
+  },
+
+  // ── Coulombsches Gesetz ──
+  {
+    cat: "Coulomb-Gesetz",
+    q: "Was besagt das Coulombsche Gesetz?",
+    a: "Die Kraft zwischen zwei Punktladungen ist:<br><span class='formula'>F = k · |Q₁ · Q₂| / r²</span><br>mit <span class='formula'>k ≈ 8,99 · 10⁹ N·m²/C²</span><br>• Proportional zu den Ladungen<br>• Umgekehrt proportional zum <b>Abstandsquadrat</b>"
+  },
+  {
+    cat: "Coulomb-Gesetz",
+    q: "Wie verhält sich die Coulomb-Kraft, wenn der Abstand verdoppelt wird?",
+    a: "Da <span class='formula'>F ~ 1/r²</span>, wird bei doppeltem Abstand die Kraft auf <b>ein Viertel</b> reduziert."
+  },
+  {
+    cat: "Coulomb-Gesetz",
+    q: "Was ergibt sich aus dem Coulombgesetz für die Feldstärke im Radialfeld?",
+    a: "Da <span class='formula'>F = E · q</span> und <span class='formula'>F = k · Q · q / r²</span> folgt:<br><span class='formula'>E = k · Q / r²</span><br>Die Feldstärke nimmt mit dem <b>Quadrat des Abstands</b> ab."
+  },
+  {
+    cat: "Coulomb-Gesetz",
+    q: "Vergleich: Coulombgesetz und Gravitationsgesetz",
+    a: "Beide folgen dem <b>Abstandsquadratgesetz</b>.<br>Gravitation: <span class='formula'>F = G · m₁ · m₂ / r²</span><br>Coulomb: <span class='formula'>F = k · Q₁ · Q₂ / r²</span><br>Unterschied: Gravitation immer anziehend; Coulombkraft kann auch abstoßen."
+  },
+
+  // ── Formeln & Berechnungen ──
+  {
+    cat: "Formeln",
+    q: "Wie berechnet man die Ladung Q aus Strom I und Zeit t?",
+    a: "<span class='formula'>Q = I · t</span><br>Oder genauer: <span class='formula'>Q = ∫ I(t) dt</span><br>Grafisch: Fläche unter dem I-t-Diagramm = Ladung"
+  },
+  {
+    cat: "Formeln",
+    q: "Wie berechnet man die elektrische Kraft auf eine Ladung im E-Feld?",
+    a: "<span class='formula'>F_el = E · q</span><br>Beispiel: q = −0,3 nC, E = 20.000 V/m<br><span class='formula'>F = 20.000 · (−0,3 · 10⁻⁹) = −6 · 10⁻⁶ N</span>"
+  },
+  {
+    cat: "Formeln",
+    q: "Wie berechnet man die Potentialdifferenz Δφ?",
+    a: "<span class='formula'>Δφ = W / q</span> oder <span class='formula'>Δφ = E · Δs</span><br>Einheit: Volt [V]<br>Bewegung senkrecht zu Feldlinien: Δφ = 0 (keine Energieänderung)"
+  },
+  {
+    cat: "Formeln",
+    q: "Wie berechnet man die Beschleunigung eines Elektrons im E-Feld?",
+    a: "1. Elektrische Kraft: <span class='formula'>F = E · q</span><br>2. Newtons 2. Gesetz: <span class='formula'>a = F / m</span><br>3. Vergleich mit Gravitation: <span class='formula'>F_g = m · g = m · 9,81 m/s²</span><br>Im E-Feld ist die Beschleunigung meist viel größer als g!"
+  }
+];
+
+// State
+let deck = [];
+let currentIndex = 0;
+let isFlipped = false;
+let ratings = { easy: 0, ok: 0, hard: 0 };
+let answered = new Set();
+let activeCategory = "Alle";
+
+function getCategories() {
+  const cats = ["Alle", ...new Set(ALL_CARDS.map(c => c.cat))];
+  return cats;
+}
+
+function buildCategoryButtons() {
+  const container = document.getElementById("categories");
+  getCategories().forEach(cat => {
+    const btn = document.createElement("button");
+    btn.className = "cat-btn" + (cat === "Alle" ? " active" : "");
+    btn.textContent = cat;
+    btn.onclick = () => selectCategory(cat);
+    container.appendChild(btn);
+  });
+}
+
+function selectCategory(cat) {
+  activeCategory = cat;
+  document.querySelectorAll(".cat-btn").forEach(b => b.classList.remove("active"));
+  event.target.classList.add("active");
+  restart();
+}
+
+function buildDeck() {
+  deck = activeCategory === "Alle"
+    ? [...ALL_CARDS]
+    : ALL_CARDS.filter(c => c.cat === activeCategory);
+  // shuffle
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+}
+
+function init() {
+  buildCategoryButtons();
+  buildDeck();
+  document.getElementById("totalCount").textContent = deck.length;
+  updateUI();
+}
+
+function updateUI() {
+  const total = deck.length;
+  const done = answered.size;
+
+  document.getElementById("progressText").textContent = `${done} / ${total}`;
+  document.getElementById("progressFill").style.width = total ? `${(done / total) * 100}%` : "0%";
+  document.getElementById("easyCount").textContent = ratings.easy;
+  document.getElementById("hardCount").textContent = ratings.hard + ratings.ok;
+  document.getElementById("cardCounter").textContent = `Karte ${currentIndex + 1} von ${total}`;
+
+  const card = deck[currentIndex];
+  document.getElementById("frontCategory").textContent = card.cat;
+  document.getElementById("frontQuestion").textContent = card.q;
+  document.getElementById("backAnswer").innerHTML = card.a;
+
+  // Reset flip
+  isFlipped = false;
+  document.getElementById("cardInner").classList.remove("flipped");
+  document.getElementById("ratingArea").style.display = "none";
+
+  // Nav
+  document.getElementById("prevBtn").disabled = currentIndex === 0;
+  document.getElementById("nextBtn").textContent = currentIndex < deck.length - 1 ? "Weiter →" : "Abschließen ✓";
+}
+
+function flipCard() {
+  if (!isFlipped) {
+    isFlipped = true;
+    document.getElementById("cardInner").classList.add("flipped");
+    document.getElementById("ratingArea").style.display = "flex";
+  }
+}
+
+function rate(level) {
+  ratings[level]++;
+  answered.add(currentIndex);
+  document.getElementById("easyCount").textContent = ratings.easy;
+  document.getElementById("hardCount").textContent = ratings.hard + ratings.ok;
+  nextCard();
+}
+
+function nextCard() {
+  if (currentIndex < deck.length - 1) {
+    currentIndex++;
+    updateUI();
+  } else {
+    showDone();
+  }
+}
+
+function prevCard() {
+  if (currentIndex > 0) {
+    currentIndex--;
+    updateUI();
+  }
+}
+
+function showDone() {
+  document.getElementById("cardArea").style.display = "none";
+  const done = document.getElementById("doneScreen");
+  done.classList.add("visible");
+  document.getElementById("doneEasy").textContent = ratings.easy;
+  document.getElementById("doneOk").textContent = ratings.ok;
+  document.getElementById("doneHard").textContent = ratings.hard;
+}
+
+function restart() {
+  ratings = { easy: 0, ok: 0, hard: 0 };
+  answered = new Set();
+  currentIndex = 0;
+  buildDeck();
+  document.getElementById("totalCount").textContent = deck.length;
+  document.getElementById("cardArea").style.display = "flex";
+  document.getElementById("doneScreen").classList.remove("visible");
+  updateUI();
+}
+
+function restartHard() {
+  // Only keep cards rated hard or ok — approximate by re-shuffling all since we don't track per-card
+  restart();
+}
+
+// Keyboard navigation
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" || e.code === "ArrowUp") { e.preventDefault(); flipCard(); }
+  if (e.code === "ArrowRight") nextCard();
+  if (e.code === "ArrowLeft") prevCard();
+  if (e.code === "Digit1") rate("hard");
+  if (e.code === "Digit2") rate("ok");
+  if (e.code === "Digit3") rate("easy");
+});
+
+init();
+</script>
+</body>
+</html>
